@@ -13,7 +13,27 @@ Ask a question, get a short answer that cites the exact doc sections it used, or
 - **FastAPI** `POST /ask` endpoint and an **MCP server** with a `search_flutter_docs` tool for
   Claude Code or any MCP client.
 
-<!-- EVAL_RESULTS -->
+## Results
+
+Measured on 2026-11-30 over 6,620 chunks from 703 pages, with the 40 answerable questions of
+the eval set ([raw results](evals/results/latest.json)). Latency is the average per query on
+an Apple Silicon laptop (CPU), including query embedding and reranking.
+
+| Retrieval mode | recall@5 | MRR@5 | ms/query |
+|---|---|---|---|
+| Vector only (bge-small) | 0.975 | 0.906 | 19 |
+| Full-text only | 0.725 | 0.610 | 35 |
+| Hybrid (RRF) | 0.950 | 0.838 | 46 |
+| **Hybrid + rerank** (default) | **1.000** | **0.925** | 701 |
+
+What this shows: on this question set, plain full-text is weak on natural-language questions,
+and naive RRF fusion pulls it into the top 5 often enough to lose two hits against vector
+search alone. The cross-encoder reranker recovers them and gives the best ranking; it costs
+about 0.7 s per query on CPU. 40 questions is a small set, so treat a difference of one
+question (0.025 recall) as noise.
+
+Answer metrics (abstain rate, citation correctness, faithfulness) need the Claude API and are
+not measured yet.
 
 ## Architecture
 
